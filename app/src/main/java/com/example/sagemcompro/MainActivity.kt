@@ -62,7 +62,7 @@ fun MainAppScreen(engine: RouterEngine) {
                     IconButton(onClick = { engine.rebootRouter() }) {
                         Icon(
                             Icons.Default.RestartAlt,
-                            contentDescription = "إعادة تشغيل",
+                            contentDescription = "Reboot",
                             tint = Color(0xFFFF5252)
                         )
                     }
@@ -111,14 +111,14 @@ fun MainAppScreen(engine: RouterEngine) {
                 .background(Color(0xFF0F172A))
         ) {
             when (selectedTab) {
-                0 -> DashboardTab(stats, onTestSpeed = {
+                0 -> DashboardTab(stats) {
                     scope.launch {
                         engine.measurePing()
                         engine.runSpeedTest()
                     }
-                })
-                1 -> BandsTab(onApplyBands = { lte, nr -> engine.lockBands(lte, nr) })
-                2 -> DevicesTab(onBlockMac = { mac -> engine.blockDevice(mac) })
+                }
+                1 -> BandsTab { lte, nr -> engine.lockBands(lte, nr) }
+                2 -> DevicesTab { mac -> engine.blockDevice(mac) }
                 3 -> SettingsTab(
                     onSaveDns = { p, s -> engine.setCustomDns(p, s) },
                     onLogin = { ip, u, p -> engine.connectAndLogin(ip, u, p) }
@@ -131,7 +131,10 @@ fun MainAppScreen(engine: RouterEngine) {
 
 @Composable
 fun DashboardTab(stats: RouterStats, onTestSpeed: () -> Unit) {
-    LazyColumn(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
@@ -144,7 +147,10 @@ fun DashboardTab(stats: RouterStats, onTestSpeed: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         SignalMetric("RSRP", stats.rsrp)
                         SignalMetric("SINR", stats.sinr)
                         SignalMetric("RSRQ", stats.rsrq)
@@ -164,7 +170,10 @@ fun DashboardTab(stats: RouterStats, onTestSpeed: () -> Unit) {
                 ) {
                     Text("قياس السرعة والبنغ", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(16.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 "${stats.downloadMbps} Mbps",
@@ -181,7 +190,7 @@ fun DashboardTab(stats: RouterStats, onTestSpeed: () -> Unit) {
                                 color = Color(0xFF69F0AE),
                                 fontWeight = FontWeight.Bold
                             )
-                            Text("البنغ (Ping)", color = Color.Gray)
+                            Text("البنغ", color = Color.Gray)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -216,7 +225,10 @@ fun BandsTab(onApplyBands: (List<String>, List<String>) -> Unit) {
             lteOptions.take(4).forEach { band ->
                 FilterChip(
                     selected = selectedLte.contains(band),
-                    onClick = { if (selectedLte.contains(band)) selectedLte.remove(band) else selectedLte.add(band) },
+                    onClick = {
+                        if (selectedLte.contains(band)) selectedLte.remove(band)
+                        else selectedLte.add(band)
+                    },
                     label = { Text(band) }
                 )
             }
@@ -225,7 +237,10 @@ fun BandsTab(onApplyBands: (List<String>, List<String>) -> Unit) {
             lteOptions.drop(4).forEach { band ->
                 FilterChip(
                     selected = selectedLte.contains(band),
-                    onClick = { if (selectedLte.contains(band)) selectedLte.remove(band) else selectedLte.add(band) },
+                    onClick = {
+                        if (selectedLte.contains(band)) selectedLte.remove(band)
+                        else selectedLte.add(band)
+                    },
                     label = { Text(band) }
                 )
             }
@@ -234,7 +249,3 @@ fun BandsTab(onApplyBands: (List<String>, List<String>) -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text("قفل ترددات 5G NR", fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF))
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            nrOptions.forEach { band ->
-                FilterChip(
-                    selected = selectedNr.contains(band),
