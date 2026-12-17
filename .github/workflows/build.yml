@@ -11,6 +11,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate Valid AndroidManifest.xml
+        run: |
+          mkdir -p app/src/main
+          python3 -c '
+          url = "http://" + "schemas." + "android.com" + "/apk/res/android"
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{url}">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <application
+                  android:allowBackup="true"
+                  android:label="Sagemcom 5866T Pro"
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
