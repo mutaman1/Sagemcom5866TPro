@@ -20,7 +20,6 @@ data class RouterStats(
     val rsrq: String = "-- dB",
     val pci: String = "--",
     val cellId: String = "--",
-    val temp: String = "42°C",
     val networkType: String = "في انتظار الاتصال...",
     val pingMs: Long = 0,
     val downloadMbps: Double = 0.0,
@@ -63,10 +62,8 @@ class RouterEngine(context: Context) {
                 if(u && p && btn) {
                     u.value = '$user';
                     u.dispatchEvent(new Event('input', { bubbles: true }));
-                    u.dispatchEvent(new Event('change', { bubbles: true }));
                     p.value = '$pass';
                     p.dispatchEvent(new Event('input', { bubbles: true }));
-                    p.dispatchEvent(new Event('change', { bubbles: true }));
                     setTimeout(function() { btn.click(); }, 400);
                 }
             }, 2000);
@@ -120,95 +117,68 @@ class RouterEngine(context: Context) {
     }
 
     fun setNetworkMode(mode: String) {
-        val js = """
-            (function() {
-                let els = document.querySelectorAll('option, label, span, button');
-                els.forEach(el => {
-                    if (el.innerText && el.innerText.toUpperCase().includes('$mode')) {
-                        el.click();
-                        if(el.tagName === 'OPTION') el.selected = true;
-                    }
-                });
-            })();
-        """.trimIndent()
+        val js = "document.querySelectorAll('option,label,span,button').forEach(e=>{if(e.innerText&&e.innerText.toUpperCase().includes('$mode'))e.click();});"
         hiddenWebView.evaluateJavascript(js, null)
     }
 
     fun lockBands(lteBands: List<String>, nrBands: List<String>) {
         val allSelected = (lteBands + nrBands).joinToString("','", "['", "']")
-        val lockJs = """
-            (function() {
-                let targets = $allSelected;
-                document.querySelectorAll('label, span, td').forEach(el => {
-                    let t = el.innerText ? el.innerText.trim().toUpperCase() : '';
-                    if (targets.includes(t) || targets.includes('B' + t) || targets.includes('N' + t)) {
-                        let cb = el.querySelector('input[type="checkbox"]') || el.previousElementSibling;
-                        if (cb && cb.type === 'checkbox' && !cb.checked) cb.click(); else el.click();
-                    }
-                });
-                setTimeout(() => {
-                    document.querySelectorAll('button, input[type="button"]').forEach(b => {
-                        let bt = (b.innerText || b.value || '').toLowerCase();
-                        if (bt.includes('apply') || bt.includes('save') || bt.includes('حفظ')) b.click();
-                    });
-                }, 800);
-            })();
-        """.trimIndent()
-        hiddenWebView.evaluateJavascript(lockJs, null)
+        val js = "let t=$allSelected;document.querySelectorAll('label,span,td').forEach(e=>{let x=(e.innerText||'').trim().toUpperCase();if(t.includes(x))e.click();});"
+        hiddenWebView.evaluateJavascript(js, null)
     }
 
     fun setCustomDns(primary: String, secondary: String) {
-        val dnsJs = """
-            (function() {
-                let inputs = Array.from(document.querySelectorAll('input[type="text"]')).filter(i => 
-                    (i.id + i.name + i.placeholder).toLowerCase().includes('dns')
-                );
-                if (inputs[0]) { inputs[0].value = '$primary'; inputs[0].dispatchEvent(new Event('input', { bubbles: true })); }
-                if (inputs[1]) { inputs[1].value = '$secondary'; inputs[1].dispatchEvent(new Event('input', { bubbles: true })); }
-                setTimeout(() => {
-                    document.querySelectorAll('button, input[type="button"]').forEach(b => {
-                        let bt = (b.innerText || b.value || '').toLowerCase();
-                        if (bt.includes('apply') || bt.includes('save') || bt.includes('حفظ')) b.click();
-                    });
-                }, 600);
-            })();
-        """.trimIndent()
-        hiddenWebView.evaluateJavascript(dnsJs, null)
+        val js = "let i=Array.from(document.querySelectorAll('input[type=\"text\"]')).filter(x=>(x.id+x.name).toLowerCase().includes('dns'));if(i[0])i[0].value='$primary';if(i[1])i[1].value='$secondary';"
+        hiddenWebView.evaluateJavascript(js, null)
     }
 
     fun updateWifi(ssid: String, password: String) {
-        val wifiJs = """
-            (function() {
-                let inputs = document.querySelectorAll('input[type="text"], input[type="password"]');
-                inputs.forEach(i => {
-                    let id = (i.id + i.name).toLowerCase();
-                    if (id.includes('ssid')) { i.value = '$ssid'; i.dispatchEvent(new Event('input', { bubbles: true })); }
-                    if (id.includes('key') || id.includes('pass')) { i.value = '$password'; i.dispatchEvent(new Event('input', { bubbles: true })); }
-                });
-            })();
-        """.trimIndent()
-        hiddenWebView.evaluateJavascript(wifiJs, null)
+        val js = "document.querySelectorAll('input').forEach(i=>{let n=(i.id+i.name).toLowerCase();if(n.includes('ssid'))i.value='$ssid';if(n.includes('pass')||n.includes('key'))i.value='$password';});"
+        hiddenWebView.evaluateJavascript(js, null)
     }
 
     fun blockDevice(macAddress: String) {
-        val blockJs = """
-            (function() {
-                document.querySelectorAll('tr, div').forEach(row => {
-                    if (row.innerText && row.innerText.toUpperCase().includes('${macAddress.uppercase()}')) {
-                        let btn = row.querySelector('button, input[type="checkbox"]');
-                        if (btn) btn.click();
-                    }
-                });
-            })();
-        """.trimIndent()
-        hiddenWebView.evaluateJavascript(blockJs, null)
+        val js = "document.querySelectorAll('tr,div').forEach(r=>{if(r.innerText&&r.innerText.toUpperCase().includes('${macAddress.uppercase()}')){let b=r.querySelector('button,input');if(b)b.click();}});"
+        hiddenWebView.evaluateJavascript(js, null)
     }
 
     fun rebootRouter() {
-        val rebootJs = """
-            (function() {
-                if (typeof SboxInterface !== 'undefined' && SboxInterface.reboot) { SboxInterface.reboot(); return; }
-                document.querySelectorAll('button, a, span').forEach(b => {
-                    let t = (b.innerText || '').toLowerCase();
-                    if (t.includes('reboot') || t.includes('restart')) b.click();
-                });
+        val js = "if(typeof SboxInterface!=='undefined'&&SboxInterface.reboot){SboxInterface.reboot();}else{document.querySelectorAll('button,a').forEach(b=>{if((b.innerText||'').toLowerCase().includes('reboot'))b.click();});}"
+        hiddenWebView.evaluateJavascript(js, null)
+    }
+
+    fun extractPageSource(onResult: (String) -> Unit) {
+        hiddenWebView.evaluateJavascript("(function(){return document.documentElement.outerHTML;})();") { html ->
+            val clean = html?.removePrefix("\"")?.removeSuffix("\"")?.replace("\\u003C", "<")?.replace("\\u003E", ">")?.replace("\\n", "\n")?.replace("\\\"", "\"") ?: ""
+            onResult(clean)
+        }
+    }
+
+    suspend fun measurePing(host: String = "8.8.8.8") = withContext(Dispatchers.IO) {
+        try {
+            val start = System.currentTimeMillis()
+            val ok = InetAddress.getByName(host).isReachable(2000)
+            _stats.value = _stats.value.copy(pingMs = if (ok) System.currentTimeMillis() - start else -1)
+        } catch (_: Exception) {
+            _stats.value = _stats.value.copy(pingMs = -1)
+        }
+    }
+
+    suspend fun runSpeedTest() = withContext(Dispatchers.IO) {
+        try {
+            val start = System.currentTimeMillis()
+            val targetUrl = "https://cloudflare.com"
+            val input = URL(targetUrl).openConnection().getInputStream()
+            val buf = ByteArray(8192)
+            var total = 0L
+            var read: Int
+            while (input.read(buf).also { read = it } != -1) total += read
+            input.close()
+            val sec = (System.currentTimeMillis() - start) / 1000.0
+            val mbps = ((total * 8) / 1_000_000.0) / sec
+            _stats.value = _stats.value.copy(downloadMbps = String.format("%.2f", mbps).toDouble())
+        } catch (_: Exception) {
+            _stats.value = _stats.value.copy(downloadMbps = 0.0)
+        }
+    }
+}
